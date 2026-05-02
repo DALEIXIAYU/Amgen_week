@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>AI练习数据看板</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+
+<script>tailwind.config={theme:{extend:{fontFamily:{display:['Space Grotesk','sans-serif'],body:['DM Sans','sans-serif']}}}}</script>
+
+<style>
+
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:'DM Sans',sans-serif;background:#EDEEF2;color:#1E293B}.fd{font-family:'Space Grotesk',sans-serif}
+
+.sb{width:200px;height:100vh;position:fixed;left:0;top:0;z-index:40;background:linear-gradient(180deg,#0A1222,#0D1830);display:flex;flex-direction:column;border-right:1px solid rgba(255,255,255,.06)}
+
+.sb .ni{display:flex;align-items:center;gap:9px;padding:10px 18px;color:#8899B8;font-size:13px;cursor:pointer;transition:all .2s;border-left:3px solid transparent;margin:1px 0}
+
+.sb .ni:hover{color:#C8D6E8;background:rgba(255,255,255,.04)}.sb .ni.active{color:#10B981;background:rgba(16,185,129,.08);border-left-color:#10B981}
+
+.sb .ni i{width:16px;text-align:center;font-size:14px}
+
+.ma{margin-left:200px;min-height:100vh}
+
+.ms-dd{position:relative;display:inline-block}
+
+.ms-b{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:6px;font-size:11px;background:#fff;border:1px solid #D1D5DB;cursor:pointer;color:#475569;transition:all .15s;white-space:nowrap}
+
+.ms-b:hover{border-color:#10B981;background:#ECFDF5}.ms-b.hf{background:#ECFDF5;border-color:#10B981;color:#065F46}
+
+.ms-b .bg{background:#10B981;color:#fff;border-radius:7px;padding:0 5px;font-size:9px;font-weight:600}
+
+.ms-p{position:absolute;top:calc(100% + 4px);left:0;z-index:50;background:#fff;border:1px solid #E2E8F0;border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,.12);min-width:200px;max-height:300px;display:none;flex-direction:column}
+
+.ms-p.open{display:flex}
+
+.ms-p .ms-s{padding:6px 8px;border-bottom:1px solid #F1F5F9}.ms-p .ms-s input{width:100%;border:1px solid #E2E8F0;border-radius:4px;padding:4px 7px;font-size:11px;outline:none}.ms-p .ms-s input:focus{border-color:#10B981}
+
+.ms-p .ms-l{overflow-y:auto;flex:1;padding:3px 0;max-height:160px}
+
+.ms-p .ms-i{display:flex;align-items:center;gap:6px;padding:5px 10px;font-size:11px;color:#334155;cursor:pointer;transition:background .1s}.ms-p .ms-i:hover{background:#F8FAFC}.ms-p .ms-i input[type=checkbox]{accent-color:#10B981}
+
+.ms-p .ms-f{padding:5px 8px;border-top:1px solid #F1F5F9;display:flex;justify-content:space-between;gap:4px}
+
+.ms-p .ms-f button{font-size:10px;padding:2px 8px;border-radius:4px;border:1px solid #E2E8F0;cursor:pointer}
+
+.ms-p .ms-fb{color:#64748B;background:#F8FAFC}.ms-p .ms-fb:hover{background:#FEE2E2;color:#991B1B}
+
+.ms-p .ms-fc{color:#fff;background:#059669;border-color:#059669}
+
+.mc{background:#fff;border-radius:10px;padding:14px 16px;border:1px solid #E5E7EB;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+
+.mc:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(0,0,0,.05)}
+
+.mc .mv{font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:700;line-height:1.1}
+
+.mc .ml{font-size:11px;color:#64748B;margin-bottom:3px}
+
+.mc .mi{position:absolute;right:14px;top:14px;width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px}
+
+.mc .ms2{position:absolute;right:14px;bottom:8px;width:40px;height:20px;opacity:.2}
+
+.dt{width:100%;border-collapse:collapse;font-size:11px}
+
+.dt thead th{background:#F8FAFC;padding:6px 8px;text-align:left;font-weight:600;color:#475569;border-bottom:2px solid #E2E8F0;white-space:nowrap}
+
+.dt tbody td{padding:5px 8px;border-bottom:1px solid #F1F5F9;color:#334155}.dt tbody tr:hover{background:#F8FAFC}
+
+.dt .so{cursor:pointer;user-select:none}.dt .so:hover{color:#059669}
+
+.uz{border:2px dashed #CBD5E1;border-radius:12px;padding:32px 16px;text-align:center;cursor:pointer;transition:all .25s;background:#FAFBFD}.uz:hover{border-color:#10B981;background:#ECFDF5}
+
+.tp{background:#D1FAE5;color:#065F46;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:600}
+
+.tf{background:#FEE2E2;color:#991B1B;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:600}
+
+.tc{position:fixed;top:14px;right:14px;z-index:9999;display:flex;flex-direction:column;gap:5px}
+
+.tt{padding:8px 14px;border-radius:7px;font-size:12px;box-shadow:0 6px 20px rgba(0,0,0,.12);animation:ti .3s ease;display:flex;align-items:center;gap:5px;min-width:200px}
+
+.tts{background:#065F46;color:#D1FAE5}.tte{background:#991B1B;color:#FEE2E2}.tti{background:#1E40AF;color:#DBEAFE}
+
+@keyframes ti{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:translateX(0)}}
+
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100;display:none;align-items:center;justify-content:center;backdrop-filter:blur(3px)}.mo.open{display:flex}
+
+.mb{background:#fff;border-radius:12px;padding:22px;width:90%;max-width:660px;max-height:85vh;overflow-y:auto;box-shadow:0 14px 44px rgba(0,0,0,.16);animation:mi .2s ease}
+
+@keyframes mi{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+
+.es{text-align:center;padding:36px 14px;color:#94A3B8}
+
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#CBD5E1;border-radius:3px}
+
+.ft{display:inline-flex;align-items:center;gap:2px;background:#ECFDF5;color:#065F46;border:1px solid #A7F3D0;border-radius:4px;padding:1px 6px;font-size:10px}.ft .fx{cursor:pointer;font-size:8px;margin-left:1px;opacity:.6}.ft .fx:hover{opacity:1;color:#DC2626}
+
+.rc{border:1px solid #E5E7EB;border-radius:8px;padding:8px 10px;background:#FAFBFD;transition:all .2s;cursor:pointer}
+
+.rc:hover{border-color:#10B981;background:#F0FDF9}.rc.sel{border-color:#059669;background:#ECFDF5;box-shadow:0 0 0 2px rgba(5,150,105,.1)}.rc.dis{opacity:.4;background:#F1F5F9}
+
+.pg-btn{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:24px;border-radius:4px;font-size:10px;cursor:pointer;border:1px solid #E2E8F0;background:#fff;color:#475569;transition:all .15s}.pg-btn:hover{border-color:#10B981;color:#059669}.pg-btn.act{background:#059669;color:#fff;border-color:#059669}.pg-btn:disabled{opacity:.3;cursor:default}
+
+.dim-tag{display:inline-flex;align-items:center;gap:3px;padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;border:1px solid #E2E8F0;background:#fff;color:#64748B;transition:all .15s}
+
+.dim-tag:hover{border-color:#10B981;color:#059669}.dim-tag.added{background:#ECFDF5;border-color:#10B981;color:#065F46;font-weight:600}
+
+.dim-tag .dim-ord{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:3px;background:#059669;color:#fff;font-size:8px;font-weight:700}
+
+.dim-grp{border:1px solid #E5E7EB;border-radius:8px;overflow:hidden;margin-bottom:6px}
+
+.dim-grp-h{padding:8px 12px;background:#F8FAFC;cursor:pointer;display:flex;align-items:center;gap:6px;transition:background .15s;flex-wrap:wrap}.dim-grp-h:hover{background:#F0FDF9}
+
+.hc-input{width:48px;border:1px solid #D1D5DB;border-radius:4px;padding:2px 4px;font-size:10px;text-align:center;outline:none}.hc-input:focus{border-color:#059669}
+
+.hc-ok{display:inline-flex;align-items:center;gap:2px;padding:2px 6px;border-radius:4px;background:#ECFDF5;color:#059669;font-size:9px;font-weight:600;animation:hcIn .3s ease}
+
+@keyframes hcIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+
+@keyframes fu{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}.fu{animation:fu .3s ease forwards}
+
+.fl-hl{color:#DC2626;font-weight:600}
+
+.aw{width:32px;height:32px;border-radius:8px;overflow:hidden;cursor:pointer;background:rgba(16,185,129,.2);display:flex;align-items:center;justify-content:center;transition:all .2s}.aw:hover{background:rgba(16,185,129,.35);transform:scale(1.05)}.aw img{width:100%;height:100%;object-fit:cover}
+
+.tip{position:relative}.tip .tiptext{visibility:hidden;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#1E293B;color:#F1F5F9;font-size:9px;padding:4px 8px;border-radius:4px;white-space:nowrap;z-index:10;opacity:0;transition:opacity .2s;pointer-events:none}.tip:hover .tiptext{visibility:visible;opacity:1}
+
+.role-tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600;margin:1px}
+
+/* 子规则卡片 */
+
+.sr-card{border:1px solid #E2E8F0;border-radius:10px;overflow:hidden;margin-bottom:8px;transition:border-color .2s}
+
+.sr-card:hover{border-color:#10B981}
+
+.sr-card-h{padding:10px 14px;background:#F8FAFC;display:flex;align-items:center;justify-content:space-between;cursor:pointer;transition:background .15s}
+
+.sr-card-h:hover{background:#F0FDF9}
+
+.sr-card-b{padding:10px 14px;border-top:1px solid #F1F5F9}
+
+.sr-card-b.hidden{display:none}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="tc" id="TC"></div>
+
+<aside class="sb">
+
+<div class="px-4 py-3 flex items-center gap-2 border-b border-white/5"><div class="aw" onclick="document.getElementById('avI').click()" title="更换头像"><img id="avI2" src="" style="display:none"><i id="avIc" class="fa-solid fa-chart-line text-emerald-400 text-xs"></i></div><input type="file" id="avI" accept="image/*" hidden onchange="upAv(event)"><div><div class="text-white fd font-semibold text-xs">AI练习看板</div><div class="text-[9px] text-slate-500">Data Analytics</div></div></div>
+
+<nav class="flex-1 py-3 px-2">
+
+<div class="text-[9px] text-slate-600 uppercase tracking-wider px-3 mb-1 font-semibold">数据管理</div>
+
+<div class="ni active" data-tab="upload" onclick="ST('upload')"><i class="fa-solid fa-cloud-arrow-up"></i>数据上传</div>
+
+<div class="ni" data-tab="dashboard" onclick="ST('dashboard')"><i class="fa-solid fa-gauge-high"></i>基础看板</div>
+
+<div class="text-[9px] text-slate-600 uppercase tracking-wider px-3 mb-1 mt-3 font-semibold">达标分析</div>
+
+<div class="ni" data-tab="compliance" onclick="ST('compliance')"><i class="fa-solid fa-clipboard-check"></i>达标分析</div>
+
+<div class="ni" data-tab="snapshots" onclick="ST('snapshots')"><i class="fa-solid fa-camera"></i>快照管理</div>
+
+</nav>
+
+<div class="px-4 py-3 border-t border-white/5"><div class="text-[9px] text-slate-500 mb-0.5">数据量</div><div class="fd text-white text-base font-bold" id="sT">0条</div><div class="text-[9px] text-slate-600" id="sF">0文件</div></div>
+
+</aside>
+
+<div class="ma"><div class="p-4" id="CA"></div></div>
+
+<div class="mo" id="rMod"><div class="mb" style="max-width:660px"><div class="flex items-center justify-between mb-3"><h3 class="fd font-semibold text-sm">配置规则组（按角色独立配置）</h3><button onclick="cRM()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button></div><div id="rMC"></div></div></div>
+
+<div class="mo" id="sMod"><div class="mb" style="max-width:700px"><div class="flex items-center justify-between mb-3"><h3 class="fd font-semibold text-sm">快照详情</h3><button onclick="cSM()" class="text-slate-400 hover:text-slate-600 text-lg"><i class="fa-solid fa-xmark"></i></button></div><div id="sMC"></div></div></div>
+
+<div class="mo" id="dMod"><div class="mb" style="max-width:340px"><div class="text-center py-3"><div style="width:44px;height:44px;border-radius:50%;background:#FEF2F2;display:flex;align-items:center;justify-content:center;margin:0 auto 8px"><i class="fa-solid fa-triangle-exclamation text-red-500"></i></div><h3 class="font-semibold text-sm mb-1">确认删除</h3><p class="text-xs text-slate-500 mb-4" id="dMsg"></p><div style="display:flex;gap:8px;justify-content:center"><button onclick="cDM()" class="px-3 py-1 rounded-lg border border-slate-200 text-xs text-slate-600">取消</button><button onclick="cfD()" class="px-3 py-1 rounded-lg bg-red-600 text-white text-xs">确认</button></div></div></div></div>
+
+<div class="mo" id="bMod"><div class="mb" style="max-width:440px"><div class="flex items-center justify-between mb-3"><h3 class="fd font-semibold text-sm">批量输入总人数</h3><button onclick="document.getElementById('bMod').classList.remove('open')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button></div><div id="bMC"></div></div></div>
+
+<script>
+
+var UF=[],AD=[],CR=[],SN=[],CT='upload',SRI=-1,pdT='',pdI=-1;
+
+var FL={taskNames:[],taskTypes:[],roleNames:[],regions:[],bus:[]};
+
+var US={key:'count',dir:'desc'},CS={key:'name',dir:'asc'};
+
+var uPg={page:1,size:50},cPg={page:1,size:50};
+
+var dimOrder=[];
+
+var TK=['基础对话训练','场景模拟A','场景模拟B','产品知识测试','沟通技巧练习','投诉处理训练','销售话术训练','客户关系维护'];
+
+var TTM={'基础对话训练':'对话练习','场景模拟A':'场景模拟','场景模拟B':'场景模拟','产品知识测试':'知识测试','沟通技巧练习':'对话练习','投诉处理训练':'综合训练','销售话术训练':'对话练习','客户关系维护':'综合训练'};
+
+var RNa=['DM','RM','KA','初级客服','中级客服','高级客服'];
+
+var RG=['东一区','东二区','南区','西区','北区'];
+
+var BUs=['BU-A','BU-B','BU-C','BU-D'];
+
+var NM=['张伟','王芳','李娜','刘洋','陈明','杨丽','赵强','黄敏','周杰','吴静','徐磊','孙燕','马超','朱红','胡波','郭晶','林峰','何雪','高远','梁婷'];
+
+
+
+/* 角色配色 */
+
+var ROLE_COLORS={'DM':{bg:'#ECFDF5',text:'#065F46',border:'#A7F3D0',accent:'#059669'},'RM':{bg:'#DBEAFE',text:'#1E40AF',border:'#93C5FD',accent:'#2563EB'},'KA':{bg:'#FEF3C7',text:'#92400E',border:'#FDE68A',accent:'#D97706'},'初级客服':{bg:'#EDE9FE',text:'#5B21B6',border:'#C4B5FD',accent:'#7C3AED'},'中级客服':{bg:'#FFE4E6',text:'#9F1239',border:'#FECDD3',accent:'#E11D48'},'高级客服':{bg:'#F0FDFA',text:'#134E4A',border:'#99F6E4',accent:'#0D9488'}};
+
+function roleColor(rn){return ROLE_COLORS[rn]||{bg:'#F1F5F9',text:'#334155',border:'#E2E8F0',accent:'#64748B'}}
+
+
+
+/* 临时子规则（弹窗编辑用） */
+
+var _tsr=[];
+
+var _trn='';
+
+
+
+function genMD(ct){var d=[],uc=80,u=[];for(var i=0;i<uc;i++)u.push({a:'user_'+(1001+i),n:NM[i%20],rn:RNa[i%6],r:RG[i%5],b:BUs[i%4]});for(var i=0;i<ct;i++){var us=u[i%uc],tk=TK[Math.floor(Math.random()*8)];var mo=Math.floor(Math.random()*6)+1,dy=Math.floor(Math.random()*28)+1,hr=Math.floor(Math.random()*12)+8;d.push({task_name:tk,user_name:us.n,user_account:us.a,role_name:us.rn,region:us.r,bu:us.b,task_type:TTM[tk],complete_time:'2025-'+(mo<10?'0'+mo:mo)+'-'+(dy<10?'0'+dy:dy)+' '+(hr<10?'0'+hr:hr)+':'+(Math.floor(Math.random()*60)<10?'0':'')+Math.floor(Math.random()*60),score:Math.round((Math.random()*35+65)*10)/10})}return d}
+
+function toast(m,t){t=t||'success';var c=document.getElementById('TC'),e=document.createElement('div'),ic={success:'fa-circle-check',error:'fa-circle-xmark',info:'fa-circle-info'};e.className='tt tt-'+t;e.innerHTML='<i class="fa-solid '+ic[t]+'"></i> '+m;c.appendChild(e);setTimeout(function(){e.style.opacity='0';e.style.transition='opacity .3s';setTimeout(function(){e.remove()},300)},2000)}
+
+function rAD(){AD=[];UF.forEach(function(f){AD=AD.concat(f.data)})}
+
+function uv(k){var s={};AD.forEach(function(r){s[r[k]]=1});return Object.keys(s).sort()}
+
+function gFD(){return AD.filter(function(r){if(FL.taskNames.length&&FL.taskNames.indexOf(r.task_name)<0)return false;if(FL.taskTypes.length&&FL.taskTypes.indexOf(r.task_type)<0)return false;if(FL.roleNames.length&&FL.roleNames.indexOf(r.role_name)<0)return false;if(FL.regions.length&&FL.regions.indexOf(r.region)<0)return false;if(FL.bus.length&&FL.bus.indexOf(r.bu)<0)return false;return true})}
+
+function cM(d){var u={},t={},n=d.length,ss=0;d.forEach(function(r){u[r.user_account]=1;t[r.task_name]=1;ss+=r.score});var su=Object.keys(u).length,st=Object.keys(t).length;return{pu:su,pc:n,ac:su>0?(n/su):0,as:n>0?Math.round(ss/n*10)/10:0,ct:st}}
+
+function uSB(){document.getElementById('sT').textContent=AD.length+'条';document.getElementById('sF').textContent=UF.length+'文件'}
+
+function f1(v){return Math.round(v*10)/10}
+
+function upAv(e){var f=e.target.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(ev){var img=document.getElementById('avI2'),ic=document.getElementById('avIc');img.src=ev.target.result;img.style.display='block';ic.style.display='none'};rd.readAsDataURL(f)}
+
+function pgn(t,pg){var ps=pg.size,p=Math.ceil(t/ps)||1,c=Math.min(pg.page,p);return{total:p,cur:c,start:(c-1)*ps,end:Math.min(c*ps,t)}}
+
+function ST(t){CT=t;document.querySelectorAll('.ni').forEach(function(e){e.classList.toggle('active',e.dataset.tab===t)});RC()}
+
+function RC(){var a=document.getElementById('CA');if(CT==='upload')rU(a);else if(CT==='dashboard')rD(a);else if(CT==='compliance')rC(a);else if(CT==='snapshots')rS(a)}
+
+function gDV(r,dim){if(dim==='bu')return r.bu;if(dim==='region')return r.region;if(dim==='role_name')return r.role;if(dim==='task_type')return r.taskTypes||[];if(dim==='task_name')return r.taskNames||[];return r[dim]||'未知'}
+
+function roleDisplay(r){if(!r.roleNames||!r.roleNames.length)return'全部';return r.roleNames.join('、')}
+
+
+
+/* 筛选器 */
+
+function rMS(id,label,opts,sel,fk){var c=document.getElementById(id);if(!c)return;var h=sel.length>0;c.innerHTML='<button class="ms-b '+(h?'hf':'')+'" onclick="tMS(\''+id+'\')">'+label+(h?'<span class="bg">'+sel.length+'</span>':'')+'</button><div class="ms-p" id="'+id+'_p"><div class="ms-s"><input type="text" placeholder="搜索..." oninput="fMI(\''+id+'\',this.value)"></div><div class="ms-l" id="'+id+'_l">'+opts.map(function(o){return'<label class="ms-i"><input type="checkbox" value="'+o+'" '+(sel.indexOf(o)>=0?'checked':'')+' onchange="oFK(\''+fk+'\',this.value,this.checked)">'+o+'</label>'}).join('')+'</div><div class="ms-f"><button class="ms-fb" onclick="clrF(\''+fk+'\')">清空</button><button class="ms-fc" onclick="cfmF();cMS(\''+id+'\')">确认</button></div></div>'}
+
+function tMS(id){var p=document.getElementById(id+'_p');document.querySelectorAll('.ms-p.open').forEach(function(x){if(x.id!==id+'_p')x.classList.remove('open')});p.classList.toggle('open')}
+
+function cMS(id){var e=document.getElementById(id+'_p');if(e)e.classList.remove('open')}
+
+function fMI(id,q){q=q.toLowerCase();document.querySelectorAll('#'+id+'_l .ms-i').forEach(function(e){e.style.display=e.textContent.toLowerCase().indexOf(q)>=0?'flex':'none'})}
+
+document.addEventListener('click',function(e){if(!e.target.closest('.ms-dd'))document.querySelectorAll('.ms-p.open').forEach(function(p){p.classList.remove('open')})});
+
+var tFL=null;
+
+function oFK(key,val,ck){if(!tFL)tFL=JSON.parse(JSON.stringify(FL));var a=tFL[key];if(ck){if(a.indexOf(val)<0)a.push(val)}else{tFL[key]=a.filter(function(x){return x!==val})}}
+
+function clrF(key){if(!tFL)tFL=JSON.parse(JSON.stringify(FL));tFL[key]=[];document.querySelectorAll('.ms-l input[type=checkbox]').forEach(function(c){c.checked=false})}
+
+function cfmF(){if(tFL){FL=JSON.parse(JSON.stringify(tFL));tFL=null}uPg.page=1;RC()}
+
+function rstFL(){FL={taskNames:[],taskTypes:[],roleNames:[],regions:[],bus:[]};tFL=null;uPg.page=1;RC();toast('已清空','info')}
+
+function rPg(id,total,pg,oP,oS){var p=pgn(total,pg),c=document.getElementById(id);if(!c)return;var btns='';for(var i=0;i<Math.min(p.total,5);i++){var x=Math.max(1,Math.min(p.cur-2,p.total-4))+i;if(x>p.total)continue;btns+='<button class="pg-btn '+(x===p.cur?'act':'')+'" onclick="'+oP+'('+x+')">'+x+'</button>'}c.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 12px;border-top:1px solid #F1F5F9;font-size:10px;color:#64748B"><div>共<span class="fd" style="font-weight:700;color:#334155;margin:0 3px">'+total+'</span>条 每页<select style="border:1px solid #E2E8F0;border-radius:4px;padding:2px 4px;font-size:10px;outline:none" onchange="'+oS+'(parseInt(this.value))">'+[50,100,200,300].map(function(s){return'<option value="'+s+'" '+(pg.size===s?'selected':'')+'>'+s+'</option>'}).join('')+'</select>条</div><div style="display:flex;gap:2px"><button class="pg-btn" onclick="'+oP+'('+(p.cur-1)+')" '+(p.cur<=1?'disabled':'')+'><i class="fa-solid fa-chevron-left" style="font-size:8px"></i></button>'+btns+'<button class="pg-btn" onclick="'+oP+'('+(p.cur+1)+')" '+(p.cur>=p.total?'disabled':'')+'><i class="fa-solid fa-chevron-right" style="font-size:8px"></i></button></div></div>'}
+
+function sparkSVG(t,c){var m={bar:'<rect x="2" y="12" width="5" height="8" rx="1" fill="'+c+'" opacity=".5"/><rect x="10" y="5" width="5" height="15" rx="1" fill="'+c+'" opacity=".8"/><rect x="18" y="9" width="5" height="11" rx="1" fill="'+c+'" opacity=".6"/><rect x="26" y="3" width="5" height="17" rx="1" fill="'+c+'" opacity=".9"/><rect x="34" y="7" width="5" height="13" rx="1" fill="'+c+'"/>',line:'<polyline points="2,14 10,7 18,11 26,4 34,8 40,3" fill="none" stroke="'+c+'" stroke-width="2" stroke-linecap="round"/>',pie:'<circle cx="20" cy="10" r="9" fill="'+c+'" opacity=".25"/><path d="M20,10 L20,1 A9,9 0 0,1 29,14 Z" fill="'+c+'" opacity=".8"/>',dot:'<circle cx="6" cy="12" r="3" fill="'+c+'" opacity=".5"/><circle cx="18" cy="5" r="3" fill="'+c+'" opacity=".8"/><circle cx="30" cy="10" r="3" fill="'+c+'" opacity=".6"/><circle cx="40" cy="3" r="3" fill="'+c+'" opacity=".9"/>'};return'<svg viewBox="0 0 42 22" style="width:100%;height:100%">'+(m[t]||m.bar)+'</svg>'}
+
+
+
+/* ========== 上传页 ========== */
+
+function rU(a){var fileRows='';if(UF.length>0){fileRows=UF.map(function(f,i){return'<tr><td><i class="fa-solid fa-file-excel text-emerald-500" style="margin-right:4px"></i>'+f.name+'</td><td style="color:#64748B">'+f.time+'</td><td class="fd" style="font-weight:700">'+f.data.length+'</td><td><button onclick="rqD(\'file\','+i+')" style="color:#DC2626;font-size:11px;background:none;border:1px solid #FCA5A5;border-radius:4px;padding:2px 8px;cursor:pointer"><i class="fa-solid fa-trash-can" style="margin-right:2px"></i>删除</button></td></tr>'}).join('')}a.innerHTML='<div class="max-w-3xl fu"><h1 class="fd" style="font-size:18px;font-weight:700;color:#0F172A;margin-bottom:4px">数据上传与管理</h1><p style="font-size:12px;color:#64748B;margin-bottom:16px">上传Excel文件，支持多文件追加</p><div class="uz" style="margin-bottom:16px" onclick="document.getElementById(\'fI\').click()" ondragover="event.preventDefault();this.style.borderColor=\'#10B981\'" ondragleave="this.style.borderColor=\'\'" ondrop="event.preventDefault();this.style.borderColor=\'\';if(event.dataTransfer.files.length)pF(event.dataTransfer.files)"><input type="file" id="fI" accept=".xlsx,.xls" multiple hidden onchange="if(this.files.length)pF(this.files);this.value=\'\'"><i class="fa-solid fa-cloud-arrow-up" style="font-size:28px;color:#94A3B8;display:block;margin-bottom:8px"></i><div style="font-size:14px;color:#475569">拖拽或<span style="color:#059669;font-weight:600">点击上传</span></div><div style="font-size:10px;color:#94A3B8;margin-top:4px">字段：task_name, user_name, user_account, role_name, region, bu, task_type, complete_time, score</div></div><div style="display:flex;align-items:center;gap:8px;margin-bottom:16px"><button onclick="lDD()" class="px-3 py-1.5 bg-emerald-600 text-white rounded-lg" style="font-size:12px;font-weight:500"><i class="fa-solid fa-flask" style="margin-right:4px"></i>加载演示数据</button><span style="font-size:10px;color:#94A3B8">500条模拟数据</span></div>'+(UF.length===0?'<div class="es"><i class="fa-solid fa-inbox" style="display:block;color:#CBD5E1"></i><div style="font-size:12px">暂无文件</div></div>':'<div class="bg-white rounded-xl" style="border:1px solid #E5E7EB;overflow:hidden"><table class="dt"><thead><tr><th>文件名</th><th>时间</th><th>条数</th><th style="width:70px">操作</th></tr></thead><tbody>'+fileRows+'</tbody></table></div>')+'</div>'}
+
+function pF(files){var dn=0,tt=files.length;Array.from(files).forEach(function(f){var rd=new FileReader();rd.onload=function(e){try{var wb=XLSX.read(e.target.result,{type:'array'}),js=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);if(js.length>0){var rq=['task_name','user_name','user_account','role_name','region','bu','task_type','complete_time','score'];var ms=rq.filter(function(k){return!Object.keys(js[0]).includes(k)});if(ms.length){toast(f.name+' 缺字段：'+ms.join(','),'error');dn++;return}js.forEach(function(r){r.score=parseFloat(r.score)||0});UF.push({id:Date.now()+Math.random(),name:f.name,time:new Date().toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}),data:js});rAD();toast('新增'+js.length+'条，累计'+AD.length+'条')}else{toast(f.name+' 无数据','error')}}catch(err){toast('解析失败','error')}dn++;if(dn===tt){uSB();RC()}};rd.readAsArrayBuffer(f)})}
+
+function lDD(){UF.push({id:Date.now(),name:'demo_data.xlsx',time:new Date().toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}),data:genMD(500)});rAD();uSB();RC();toast('已加载500条，累计'+AD.length+'条')}
+
+function rqD(t,i){pdT=t;pdI=i;document.getElementById('dMsg').textContent=t==='file'?'删除「'+UF[i].name+'」？':'删除该规则组？';document.getElementById('dMod').classList.add('open')}
+
+function cDM(){document.getElementById('dMod').classList.remove('open');pdT='';pdI=-1}
+
+function cfD(){if(pdT==='file'&&pdI>=0){UF.splice(pdI,1);rAD();uSB();RC();toast('已删除','info')}else if(pdT==='rule'&&pdI>=0){CR.splice(pdI,1);if(SRI>=CR.length)SRI=CR.length-1;RC();toast('已删除','info')}cDM()}
+
+
+
+/* ========== 基础看板 ========== */
+
+function rD(a){var fd=gFD(),m=cM(fd);tFL=JSON.parse(JSON.stringify(FL));var tags=[];FL.taskTypes.forEach(function(v){tags.push({l:'类型',v:v,k:'taskTypes'})});FL.taskNames.forEach(function(v){tags.push({l:'任务',v:v,k:'taskNames'})});FL.roleNames.forEach(function(v){tags.push({l:'角色',v:v,k:'roleNames'})});FL.regions.forEach(function(v){tags.push({l:'区域',v:v,k:'regions'})});FL.bus.forEach(function(v){tags.push({l:'BU',v:v,k:'bus'})});var tagH='';if(tags.length){tagH='<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">'+tags.map(function(t){return'<span class="ft">'+t.l+':'+t.v+'<span class="fx" onclick="FL.'+t.k+'=FL.'+t.k+'.filter(function(x){return x!==\''+t.v+'\'});uPg.page=1;RC()"><i class="fa-solid fa-xmark"></i></span></span>'}).join('')+'</div>'}a.innerHTML='<div class="fu"><h1 class="fd" style="font-size:18px;font-weight:700;color:#0F172A;margin-bottom:8px">基础数据看板</h1><div style="background:#F1F5F9;border-radius:10px;padding:12px 16px;border:1px solid #E2E8F0;margin-bottom:12px"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="font-size:10px;font-weight:600;color:#475569"><i class="fa-solid fa-filter" style="margin-right:2px"></i>筛选</span><div class="ms-dd" id="dTt"></div><div class="ms-dd" id="dTn"></div><div class="ms-dd" id="dRn"></div><div class="ms-dd" id="dRg"></div><div class="ms-dd" id="dBu"></div><button onclick="rstFL()" style="font-size:10px;color:#64748B;background:none;border:none;cursor:pointer"><i class="fa-solid fa-eraser" style="margin-right:2px"></i>清空</button></div>'+tagH+'</div><p style="font-size:10px;color:#64748B;margin-bottom:12px">筛选结果：<span class="fd" style="font-weight:600;color:#059669">'+fd.length+'</span> 条记录</p><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:16px"><div class="mc"><div class="mi" style="background:#ECFDF5;color:#059669"><i class="fa-solid fa-users"></i></div><div class="ms2">'+sparkSVG('dot','#059669')+'</div><div class="ml">练习人数</div><div class="mv">'+m.pu+'</div></div><div class="mc"><div class="mi" style="background:#DBEAFE;color:#2563EB"><i class="fa-solid fa-repeat"></i></div><div class="ms2">'+sparkSVG('bar','#2563EB')+'</div><div class="ml">练习总次数</div><div class="mv">'+m.pc+'</div></div><div class="mc"><div class="mi" style="background:#EDE9FE;color:#7C3AED"><i class="fa-solid fa-calculator"></i></div><div class="ms2">'+sparkSVG('line','#7C3AED')+'</div><div class="ml">人均次数</div><div class="mv">'+f1(m.ac)+'</div></div><div class="mc"><div class="mi" style="background:#FEF3C7;color:#D97706"><i class="fa-solid fa-star"></i></div><div class="ms2">'+sparkSVG('line','#D97706')+'</div><div class="ml">平均得分</div><div class="mv">'+f1(m.as)+'</div></div><div class="mc"><div class="mi" style="background:#FFE4E6;color:#E11D48"><i class="fa-solid fa-layer-group"></i></div><div class="ms2">'+sparkSVG('pie','#E11D48')+'</div><div class="ml">覆盖任务数</div><div class="mv">'+m.ct+'</div></div></div><div class="bg-white rounded-xl" style="border:1px solid #E5E7EB"><div style="padding:8px 16px;border-bottom:1px solid #F1F5F9"><span style="font-size:11px;font-weight:600;color:#334155">用户聚合明细</span></div><div id="utW" style="max-height:380px;overflow-y:auto"></div><div id="uPgW"></div></div></div>';rMS('dTt','任务类型',uv('task_type'),FL.taskTypes,'taskTypes');rMS('dTn','任务名称',uv('task_name'),FL.taskNames,'taskNames');rMS('dRn','角色',uv('role_name'),FL.roleNames,'roleNames');rMS('dRg','区域',uv('region'),FL.regions,'regions');rMS('dBu','BU',uv('bu'),FL.bus,'bus');rUT(fd)}
+
+function aBU(d){var m={};d.forEach(function(r){if(!m[r.user_account])m[r.user_account]={n:r.user_name,a:r.user_account,r:r.role_name,g:r.region,b:r.bu,s:[],t:[]};m[r.user_account].s.push(r.score);m[r.user_account].t.push(r.complete_time)});return Object.values(m).map(function(u){return{name:u.n,account:u.a,role:u.r,region:u.g,bu:u.b,count:u.s.length,avgScore:f1(u.s.reduce(function(a,b){return a+b},0)/u.s.length),lastTime:u.t.sort().reverse()[0]}})}
+
+function rUT(fd){var w=document.getElementById('utW');if(!w)return;var us=aBU(fd);us.sort(function(a,b){var va=a[US.key],vb=b[US.key];if(typeof va==='string'){va=va.toLowerCase();vb=vb.toLowerCase()}if(va<vb)return US.dir==='asc'?-1:1;if(va>vb)return US.dir==='asc'?1:-1;return 0});var p=pgn(us.length,uPg),vis=us.slice(p.start,p.end);var si=function(k){return US.key!==k?'<i class="fa-solid fa-sort" style="font-size:8px;color:#CBD5E1"></i>':US.dir==='asc'?'<i class="fa-solid fa-sort-up" style="font-size:8px;color:#059669"></i>':'<i class="fa-solid fa-sort-down" style="font-size:8px;color:#059669"></i>'};var rows=vis.map(function(u){return'<tr><td style="font-weight:500">'+u.name+'</td><td class="fd" style="font-size:10px;color:#64748B">'+u.account+'</td><td>'+u.role+'</td><td>'+u.bu+'</td><td>'+u.region+'</td><td class="fd" style="font-weight:600">'+u.count+'</td><td class="fd" style="font-weight:600">'+u.avgScore+'</td><td style="font-size:10px;color:#64748B">'+u.lastTime+'</td></tr>'}).join('');w.innerHTML='<table class="dt"><thead><tr><th class="so" onclick="sUT(\'name\')">学员 '+si('name')+'</th><th class="so" onclick="sUT(\'account\')">账号 '+si('account')+'</th><th class="so" onclick="sUT(\'role\')">角色 '+si('role')+'</th><th class="so" onclick="sUT(\'bu\')">BU '+si('bu')+'</th><th class="so" onclick="sUT(\'region\')">区域 '+si('region')+'</th><th class="so" onclick="sUT(\'count\')">次数 '+si('count')+'</th><th class="so" onclick="sUT(\'avgScore\')">均分 '+si('avgScore')+'</th><th class="so" onclick="sUT(\'lastTime\')">最近 '+si('lastTime')+'</th></tr></thead><tbody>'+rows+'</tbody></table>';rPg('uPgW',us.length,uPg,'uPP','uPS')}
+
+function sUT(k){if(US.key===k)US.dir=US.dir==='asc'?'desc':'asc';else{US.key=k;US.dir=(k==='count'||k==='avgScore')?'desc':'asc'}rUT(gFD())}
+
+function uPP(p){uPg.page=p;rUT(gFD())}function uPS(s){uPg.size=s;uPg.page=1;rUT(gFD())}
+
+
+
+/* ========== 达标核心 - 多角色独立规则组 ========== */
+
+function evUR(user,subRule,processRules){
+
+  var recs=user.recs,cnt=recs.length,sc=recs.map(function(r){return r.score});
+
+  var mx=cnt>0?Math.max.apply(null,sc):0;
+
+  var fd=[],rp=false;
+
+  switch(subRule.resultType){
+
+    case 1:rp=cnt>=subRule.countX;if(!rp)fd.push('<span class="fl-hl">次数:'+cnt+',需≥'+subRule.countX+'</span>');break;
+
+    case 2:rp=mx>=subRule.scoreX;if(!rp)fd.push('<span class="fl-hl">最高分:'+f1(mx)+',需≥'+subRule.scoreX+'</span>');break;
+
+    case 3:var c3=cnt>=subRule.countX,m3=mx>=subRule.scoreY;if(!c3)fd.push('<span class="fl-hl">次数:'+cnt+',需≥'+subRule.countX+'</span>');if(!m3)fd.push('<span class="fl-hl">最高分:'+f1(mx)+',需≥'+subRule.scoreY+'</span>');rp=c3&&m3;break;
+
+    case 4:var qc=recs.filter(function(r){return r.score>=subRule.scoreY}).length;rp=qc>=subRule.countX;if(!rp)fd.push('<span class="fl-hl">≥'+subRule.scoreY+'分:'+qc+'次,需≥'+subRule.countX+'次</span>');break;
+
+  }
+
+  /* 过程规则（共享） */
+
+  if(rp&&processRules){
+
+    for(var i=0;i<processRules.length;i++){
+
+      var pr=processRules[i];
+
+      if(pr.type===1){var ms=[];recs.forEach(function(r){var k=r.complete_time.substring(0,7);if(ms.indexOf(k)<0)ms.push(k)});var ok=true,fm=[];ms.forEach(function(m){var mr=recs.filter(function(r){return r.complete_time.startsWith(m)});var ds=mr.map(function(r){return parseInt(r.complete_time.substring(8,10))});var h1=ds.some(function(d){return d<=15}),h2=ds.some(function(d){return d>15});if(!h1||!h2){ok=false;fm.push(m+(h1?'缺下半月':'缺上半月'))}});if(!ok){fd.push('<span class="fl-hl">半月未覆盖:'+fm.join(',')+'</span>');rp=false}}
+
+      if(pr.type===2&&pr.coverTypes&&pr.coverTypes.length){var cv=new Set(recs.map(function(r){return r.task_type}));var mg=pr.coverTypes.filter(function(t){return!cv.has(t)});if(mg.length){fd.push('<span class="fl-hl">类型缺:'+mg.join(',')+'</span>');rp=false}}
+
+      if(pr.type===3&&pr.tasks&&pr.tasks.length){var cv2=new Set(recs.map(function(r){return r.task_name}));var mg2=pr.tasks.filter(function(t){return!cv2.has(t)});if(mg2.length){fd.push('<span class="fl-hl">任务缺:'+mg2.join(',')+'</span>');rp=false}}
+
+      if(pr.type===4&&(pr.startDate||pr.endDate)){var out=recs.filter(function(r){var d=r.complete_time.substring(0,10);if(pr.startDate&&d<pr.startDate)return true;if(pr.endDate&&d>pr.endDate)return true;return false});if(out.length){fd.push('<span class="fl-hl">'+out.length+'条超时</span>');rp=false}}
+
+      if(!rp)break;
+
+    }
+
+  }
+
+  return{passed:rp,dtl:rp?'符合规则':fd.join('；')};
+
+}
+
+
+
+function evCR(ruleGroup){
+
+  if(ruleGroup.disabled)return{results:[],subResults:{},dimTree:[]};
+
+  var allResults=[],subResults={};
+
+  ruleGroup.subRules.forEach(function(subRule){
+
+    var fd=AD.filter(function(r){return r.role_name===subRule.roleName});
+
+    var um={};
+
+    fd.forEach(function(r){if(!um[r.user_account])um[r.user_account]={nm:r.user_name,ac:r.user_account,rn:r.role_name,rg:r.region,bu:r.bu,recs:[],tts:new Set,tns:new Set};um[r.user_account].recs.push(r);um[r.user_account].tts.add(r.task_type);um[r.user_account].tns.add(r.task_name)});
+
+    var res=[];
+
+    Object.values(um).forEach(function(u){var ev=evUR(u,subRule,ruleGroup.processRules);res.push({name:u.nm,account:u.ac,role:u.rn,region:u.rg,bu:u.bu,taskTypes:Array.from(u.tts),taskNames:Array.from(u.tns),passed:ev.passed,details:ev.dtl,subRuleRole:subRule.roleName})});
+
+    var pc=res.filter(function(r){return r.passed}).length;
+
+    var th=subRule.totalHeadcount||0;
+
+    var fc=th>0?th-pc:res.length-pc;
+
+    var pr=th>0?(pc/th*100).toFixed(1):(res.length>0?(pc/res.length*100).toFixed(1):'0.0');
+
+    subResults[subRule.roleName]={results:res,passCount:pc,failCount:fc,passRate:pr,totalHeadcount:th,practiceCount:res.length,subRule:subRule};
+
+    allResults=allResults.concat(res);
+
+  });
+
+  return{results:allResults,subResults:subResults,dimTree:bldT(allResults,dimOrder,ruleGroup)};
+
+}
+
+
+
+function bldT(res,dims,rule){if(!dims.length)return[];var dim=dims[0],rest=dims.slice(1),mp={};res.forEach(function(r){var vals=gDV(r,dim);if(!Array.isArray(vals))vals=[vals];vals.forEach(function(v){var k=v||'未知';if(!mp[k])mp[k]=[];mp[k].push(r)})});if(!rule.dimHC)rule.dimHC={};var hk=dims.join('>');if(!rule.dimHC[hk])rule.dimHC[hk]={};Object.keys(mp).forEach(function(k){if(!(k in rule.dimHC[hk]))rule.dimHC[hk][k]=0});return Object.entries(mp).map(function(en){var k=en[0],rs=en[1];var pc=rs.filter(function(r){return r.passed}).length;var hc=rule.dimHC[hk][k]||0;var fc=hc>0?hc-pc:rs.length-pc;var pr=hc>0?(pc/hc*100).toFixed(1):(rs.length>0?(pc/rs.length*100).toFixed(1):'0.0');return{name:k,passCount:pc,failCount:fc,practiceCount:rs.length,passRate:pr,headcount:hc,isLeaf:rest.length===0,children:rest.length?bldT(rs,rest,rule):[]}}).sort(function(a,b){return b.passRate-a.passRate})}
+
+function ruleTxt(rt,rx,sy){if(rt===1)return'次数≥'+rx;if(rt===2)return'最高分≥'+rx;if(rt===3)return'次数≥'+rx+'且最高分≥'+sy;if(rt===4)return'≥'+rx+'次≥'+sy+'分';return''}
+
+
+
+/* ========== 达标分析 ========== */
+
+function rC(a){
+
+  var selRG=null;
+
+  if(SRI>=0&&SRI<CR.length)selRG=CR[SRI];
+
+  var compR=[],subRes={},dimTree=[];
+
+  if(selRG&&!selRG.disabled){var ev=evCR(selRG);compR=ev.results;subRes=ev.subResults;dimTree=ev.dimTree}
+
+
+
+  /* 规则组选择按钮 */
+
+  var rBtns='';
+
+  CR.forEach(function(r,i){
+
+    var cls='rc';if(i===SRI)cls+=' sel';if(r.disabled)cls+=' dis';
+
+    var oc=r.disabled?'':'sR('+i+')';
+
+    var nm=r.disabled?'<span style="text-decoration:line-through;color:#94A3B8">'+r.name+'</span>':r.name;
+
+    var eye=i===SRI&&!r.disabled?'<i class="fa-solid fa-eye" style="font-size:9px;color:#059669"></i>':'';
+
+    var tg=r.disabled?'fa-toggle-off':'fa-toggle-on';
+
+    var tc=r.disabled?'color:#D97706':'color:#059669';
+
+    var tt3=r.disabled?'点击启用规则组':'点击失效规则组';
+
+    /* 角色标签 */
+
+    var roleTags='';
+
+    if(r.subRules&&r.subRules.length){roleTags=r.subRules.map(function(sr){var c=roleColor(sr.roleName);return'<span style="font-size:8px;background:'+c.bg+';color:'+c.text+';border:1px solid '+c.border+';border-radius:3px;padding:0 3px">'+sr.roleName+'</span>'}).join('')}
+
+    rBtns+='<div class="'+cls+'" onclick="'+oc+'" style="padding:5px 8px;display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap"><span style="font-size:10px;font-weight:600;color:'+(r.disabled?'#94A3B8':'#334155')+'">'+nm+'</span>'+roleTags+eye+'<div class="tip" style="display:inline"><button onclick="event.stopPropagation();tgR('+i+')" style="font-size:10px;'+tc+';background:none;border:none;cursor:pointer"><i class="fa-solid '+tg+'"></i></button><span class="tiptext">'+tt3+'</span></div><button onclick="event.stopPropagation();rqD(\'rule\','+i+')" style="font-size:10px;color:#F87171;background:none;border:none;cursor:pointer"><i class="fa-solid fa-trash-can"></i></button></div>';
+
+  });
+
+
+
+  /* 下钻维度按钮 */
+
+  var dimBtns='';var df={bu:'BU',role_name:'角色',region:'区域',task_type:'任务类型'};
+
+  Object.entries(df).forEach(function(e){var k=e[0],v=e[1];var idx=dimOrder.indexOf(k);var cls=idx>=0?'dim-tag added':'dim-tag';var ord=idx>=0?'<span class="dim-ord">'+(idx+1)+'</span>':'';dimBtns+='<span class="'+cls+'" onclick="tgDim(\''+k+'\')">'+ord+v+'</span>'});
+
+  var dimRst=dimOrder.length?'<button onclick="dimOrder=[];RC()" style="font-size:9px;color:#94A3B8;background:none;border:none;cursor:pointer;margin-left:4px"><i class="fa-solid fa-rotate-left"></i></button>':'';
+
+
+
+  var dtH='';if(dimTree.length){var batch=dimTree.length>=1?'<button onclick="openBHC()" style="font-size:10px;color:#2563EB;font-weight:500;background:none;border:none;cursor:pointer"><i class="fa-solid fa-pen-to-square" style="margin-right:2px"></i>批量输入总人数</button>':'';dtH='<div style="padding:12px 16px;border-bottom:1px solid #F1F5F9"><div style="display:flex;justify-content:space-between;margin-bottom:8px">'+batch+'</div>'+rDT(dimTree,0,selRG)+'</div>'}
+
+
+
+  var main='';
+
+  if(!selRG){main='<div class="es" style="padding:48px 14px"><i class="fa-solid fa-hand-pointer" style="display:block;font-size:28px;color:#CBD5E1;margin-bottom:8px"></i><div style="font-size:12px;color:#94A3B8">新建或选择规则组</div></div>'}
+
+  else if(selRG.disabled){main='<div class="es" style="padding:40px 14px"><div style="font-size:12px;color:#94A3B8">规则组已失效，点击开关可重新启用</div></div>'}
+
+  else{
+
+    /* 各角色独立结果卡片 */
+
+    var subCards='';
+
+    var totalPC=0,totalFC=0,totalTH=0;
+
+    selRG.subRules.forEach(function(subRule){
+
+      var sr=subRes[subRule.roleName];
+
+      if(!sr)return;
+
+      var c=roleColor(subRule.roleName);
+
+      var rd=ruleTxt(subRule.resultType,subRule.countX,subRule.scoreY);
+
+      totalPC+=sr.passCount;totalFC+=sr.failCount;totalTH+=sr.totalHeadcount;
+
+      subCards+='<div style="border:1px solid '+c.border+';border-radius:10px;overflow:hidden;background:#fff">'+
+
+        '<div style="padding:10px 14px;background:'+c.bg+';display:flex;align-items:center;justify-content:space-between">'+
+
+          '<div style="display:flex;align-items:center;gap:6px"><span style="font-weight:700;font-size:13px;color:'+c.text+'">'+subRule.roleName+'</span><span style="font-size:9px;color:'+c.text+';opacity:.7">'+rd+'</span></div>'+
+
+          '<div style="display:flex;align-items:center;gap:4px"><label style="font-size:9px;color:'+c.text+';font-weight:600">总人数</label><input type="number" value="'+(subRule.totalHeadcount||'')+'" min="0" placeholder="—" style="width:44px;border:1px solid '+c.border+';border-radius:4px;padding:1px 4px;font-size:9px;font-family:Space Grotesk;font-weight:600;text-align:center;outline:none;background:#fff" onkeydown="if(event.key===\'Enter\')cfmSubHC(\''+subRule.roleName+'\',this.value)" onblur="cfmSubHC(\''+subRule.roleName+'\',this.value)"><span style="font-size:8px;color:'+c.text+';opacity:.6">人</span>'+(subRule.totalHeadcount>0?'<span class="hc-ok"><i class="fa-solid fa-check"></i></span>':'')+'</div>'+
+
+        '</div>'+
+
+        '<div style="padding:10px 14px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px">'+
+
+          '<div><div style="font-size:9px;color:#64748B">达标人数</div><div class="fd" style="font-weight:700;font-size:18px;color:#059669">'+sr.passCount+'</div></div>'+
+
+          '<div><div style="font-size:9px;color:#64748B">未达标</div><div class="fd" style="font-weight:700;font-size:18px;color:#DC2626">'+sr.failCount+'</div></div>'+
+
+          '<div><div style="font-size:9px;color:#64748B">达标率</div><div class="fd" style="font-weight:700;font-size:18px;color:#D97706">'+sr.passRate+'<span style="font-size:10px">%</span></div></div>'+
+
+        '</div>'+
+
+      '</div>';
+
+    });
+
+    var totalPR=totalTH>0?(totalPC/totalTH*100).toFixed(1):(compR.length>0?(totalPC/compR.length*100).toFixed(1):'0.0');
+
+
+
+    main='<div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">'+
+
+      '<div><div style="font-size:11px;font-weight:600;color:#92400E"><i class="fa-solid fa-info-circle" style="margin-right:4px"></i>'+selRG.name+'</div><div style="font-size:10px;color:#A16207;margin-top:2px">'+selRG.subRules.length+'个角色独立规则'+(selRG.processRules&&selRG.processRules.length?' + '+selRG.processRules.length+'条过程规则':'')+'</div></div>'+
+
+      '<div style="display:flex;gap:12px;font-size:10px"><span style="color:#059669;font-weight:600">总达标 '+totalPC+'</span><span style="color:#DC2626;font-weight:600">总未达标 '+totalFC+'</span><span style="color:#D97706;font-weight:600">总达标率 '+totalPR+'%</span></div>'+
+
+    '</div>'+
+
+    '<div style="display:grid;grid-template-columns:repeat('+Math.min(selRG.subRules.length,4)+',1fr);gap:10px;margin-bottom:12px">'+subCards+'</div>'+
+
+    '<div class="bg-white rounded-xl" style="border:1px solid #E5E7EB;margin-bottom:12px">'+
+
+      '<div style="padding:8px 16px;border-bottom:1px solid #F1F5F9;display:flex;align-items:center;justify-content:space-between">'+
+
+        '<div style="display:flex;align-items:center;gap:8px"><span style="font-size:11px;font-weight:600;color:#334155">达标结果明细</span><span style="font-size:9px;color:#94A3B8">各角色按独立规则评估</span></div>'+
+
+        '<div style="display:flex;align-items:center;gap:6px"><span style="font-size:9px;color:#64748B">下钻：</span>'+dimBtns+dimRst+'</div>'+
+
+      '</div>'+dtH+
+
+      '<div id="ctW" style="max-height:260px;overflow-y:auto"></div>'+
+
+      '<div id="cPgW"></div>'+
+
+    '</div>'+
+
+    '<div style="display:flex;justify-content:flex-end"><button onclick="svS()" class="px-3 py-1.5 bg-amber-500 text-white rounded-lg" style="font-size:10px;font-weight:500"><i class="fa-solid fa-camera" style="margin-right:2px"></i>保存快照</button></div>';
+
+  }
+
+
+
+  a.innerHTML='<div class="fu"><h1 class="fd" style="font-size:18px;font-weight:700;color:#0F172A;margin-bottom:4px">达标分析</h1><p style="font-size:12px;color:#64748B;margin-bottom:12px">规则组内各角色独立配置，独立评估</p><div class="bg-white rounded-xl" style="border:1px solid #E5E7EB;padding:12px;margin-bottom:12px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:10px;font-weight:600;color:#475569">规则组</span>'+rBtns+'<button onclick="oRM()" style="font-size:10px;color:#059669;font-weight:500;background:none;border:none;cursor:pointer"><i class="fa-solid fa-plus" style="margin-right:2px"></i>新增</button><span style="font-size:9px;color:#94A3B8;margin-left:8px"><i class="fa-solid fa-circle-info" style="margin-right:2px"></i>每个角色独立配置达标条件</span></div></div>'+main+'</div>';
+
+  rCT(compR);
+
+}
+
+
+
+function cfmSubHC(roleName,v){var n=parseInt(v)||0;if(SRI<0||SRI>=CR.length)return;var sub=CR[SRI].subRules.find(function(s){return s.roleName===roleName});if(sub){sub.totalHeadcount=n;if(n>0)toast(roleName+' 总人数已设为'+n,'info');RC()}}
+
+function tgDim(k){var i=dimOrder.indexOf(k);if(i>=0)dimOrder.splice(i,1);else dimOrder.push(k);cPg.page=1;RC()}
+
+function rDT(tree,lv,rule){if(!tree.length)return'';var hk=dimOrder.slice(0,lv+1).join('>');return tree.map(function(n){var ch=n.children.length?'<div style="'+(lv>0?'display:none':'')+'"><div style="border-top:1px solid #F1F5F9;padding:6px 12px 6px 24px">'+rDT(n.children,lv+1,rule)+'</div></div>':'';var hcIn=n.isLeaf?'<div style="margin-left:auto;display:flex;align-items:center;gap:4px"><span style="font-size:9px;color:#94A3B8">总人数</span><input type="number" value="'+(n.headcount||'')+'" min="0" placeholder="—" class="hc-input" onclick="event.stopPropagation()" onchange="uDH(\''+hk+'\',\''+n.name+'\',this.value)"></div>':'';return'<div class="dim-grp" style="margin-left:'+lv*16+'px"><div class="dim-grp-h" onclick="this.nextElementSibling&&this.nextElementSibling.classList.toggle(\'hidden\')"><i class="fa-solid fa-chevron-down" style="font-size:8px;color:#94A3B8"></i><span style="font-size:11px;font-weight:600;color:#334155">'+n.name+'</span><span style="font-size:10px;color:#059669">'+n.passCount+'达标</span><span style="font-size:10px;color:#CBD5E1">|</span><span style="font-size:10px;color:#DC2626">'+n.failCount+'未达标</span><span class="fd" style="font-size:11px;font-weight:700;color:#D97706">'+n.passRate+'%</span>'+hcIn+'</div>'+ch+'</div>'}).join('')}
+
+function uDH(hk,nm,v){if(SRI<0||SRI>=CR.length)return;var r=CR[SRI];if(!r.dimHC)r.dimHC={};if(!r.dimHC[hk])r.dimHC[hk]={};r.dimHC[hk][nm]=parseInt(v)||0;RC()}
+
+function openBHC(){if(SRI<0||SRI>=CR.length)return;var r=CR[SRI],hk=dimOrder.join('>');if(!r.dimHC||!r.dimHC[hk])return;var es=Object.entries(r.dimHC[hk]);var rows=es.map(function(e){return'<div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:11px;font-weight:500;color:#334155">'+e[0]+'</span><input type="number" value="'+(e[1]||'')+'" min="0" placeholder="输入" class="bhc" data-dim="'+e[0]+'" style="width:80px;border:1px solid #E2E8F0;border-radius:4px;padding:4px 8px;font-size:10px;font-family:Space Grotesk;text-align:center;outline:none"></div>'}).join('');document.getElementById('bMC').innerHTML='<div style="display:flex;flex-direction:column;gap:8px"><p style="font-size:10px;color:#64748B">一次性输入所有维度总人数</p>'+rows+'<div style="display:flex;justify-content:flex-end;gap:8px;padding-top:12px;border-top:1px solid #F1F5F9"><button onclick="document.getElementById(\'bMod\').classList.remove(\'open\')" style="padding:4px 12px;border-radius:6px;border:1px solid #E2E8F0;font-size:10px;color:#475569;background:#fff;cursor:pointer">取消</button><button onclick="svBHC()" style="padding:4px 12px;border-radius:6px;background:#059669;color:#fff;font-size:10px;font-weight:500;border:none;cursor:pointer">保存</button></div></div>';document.getElementById('bMod').classList.add('open')}
+
+function svBHC(){if(SRI<0||SRI>=CR.length)return;var r=CR[SRI],hk=dimOrder.join('>');if(!r.dimHC)r.dimHC={};if(!r.dimHC[hk])r.dimHC[hk]={};document.querySelectorAll('.bhc').forEach(function(inp){r.dimHC[hk][inp.dataset.dim]=parseInt(inp.value)||0});document.getElementById('bMod').classList.remove('open');RC();toast('批量设置已保存','info')}
+
+
+
+/* 明细表格 - 增加"适用规则"列 */
+
+function rCT(results){
+
+  var dimCols=dimOrder.map(function(k){return{key:k,label:{bu:'BU',role_name:'角色',region:'区域',task_type:'任务类型'}[k]||k}});
+
+  results.sort(function(a,b){var va=a[CS.key],vb=b[CS.key];if(typeof va==='string'){va=va.toLowerCase();vb=vb.toLowerCase()}if(CS.key==='passed'){va=va?1:0;vb=vb?1:0}if(va<vb)return CS.dir==='asc'?-1:1;if(va>vb)return CS.dir==='asc'?1:-1;return 0});
+
+  var p=pgn(results.length,cPg),vis=results.slice(p.start,p.end);
+
+  var w=document.getElementById('ctW');if(!w)return;
+
+  var si=function(k){return CS.key!==k?'<i class="fa-solid fa-sort" style="font-size:8px;color:#CBD5E1"></i>':CS.dir==='asc'?'<i class="fa-solid fa-sort-up" style="font-size:8px;color:#059669"></i>':'<i class="fa-solid fa-sort-down" style="font-size:8px;color:#059669"></i>'};
+
+  var dch=dimCols.map(function(c){return'<th class="so" onclick="sCT(\''+c.key+'\')">'+c.label+' '+si(c.key)+'</th>'}).join('');
+
+  var drs=vis.map(function(r){
+
+    var dcs=dimCols.map(function(c){var v=gDV(r,c.key);if(Array.isArray(v))v=v.join(', ');return'<td>'+(v||'')+'</td>'}).join('');
+
+    var st=r.passed?'<span class="tp">达标</span>':'<span class="tf">未达标</span>';
+
+    var dc=r.passed?'color:#059669':'color:#64748B';
+
+    var rc=roleColor(r.subRuleRole);
+
+    var roleTag='<span style="font-size:9px;background:'+rc.bg+';color:'+rc.text+';border:1px solid '+rc.border+';border-radius:3px;padding:0 4px;font-weight:600">'+r.subRuleRole+'</span>';
+
+    return'<tr><td style="font-weight:500">'+r.name+'</td><td class="fd" style="font-size:10px;color:#64748B">'+r.account+'</td><td>'+roleTag+'</td><td>'+r.bu+'</td>'+dcs+'<td>'+st+'</td><td style="font-size:10px;'+dc+'">'+r.details+'</td></tr>';
+
+  }).join('');
+
+  w.innerHTML='<table class="dt"><thead><tr><th class="so" onclick="sCT(\'name\')">学员 '+si('name')+'</th><th>账号</th><th>适用规则</th><th>BU</th>'+dch+'<th class="so" onclick="sCT(\'passed\')">状态 '+si('passed')+'</th><th style="min-width:160px">判定详情</th></tr></thead><tbody>'+drs+'</tbody></table>';
+
+  rPg('cPgW',results.length,cPg,'cPP','cPS');
+
+}
+
+
+
+function sCT(k){if(CS.key===k)CS.dir=CS.dir==='asc'?'desc':'asc';else{CS.key=k;CS.dir=k==='passed'?'desc':'asc'}rC(document.getElementById('CA'))}
+
+function sR(i){SRI=i;cPg.page=1;RC()}
+
+function tgR(i){CR[i].disabled=!CR[i].disabled;if(CR[i].disabled&&SRI===i)SRI=-1;RC();toast(CR[i].disabled?'已失效，点击开关可重新启用':'规则组已启用','info')}
+
+function cPP(p){cPg.page=p;rC(document.getElementById('CA'))}function cPS(s){cPg.size=s;cPg.page=1;rC(document.getElementById('CA'))}
+
+
+
+/* ========== 规则组配置弹窗 ========== */
+
+function oRM(){
+
+  var rn=uv('role_name'),tn=uv('task_name'),tt=uv('task_type');
+
+  if(!rn.length&&AD.length===0){toast('请先上传数据','error');return}
+
+  _trn='';
+
+  /* 为每个角色创建默认子规则 */
+
+  _tsr=rn.map(function(r){return{roleName:r,resultType:1,countX:2,scoreX:80,scoreY:60,totalHeadcount:0,_expanded:false}});
+
+  if(_tsr.length)_tsr[0]._expanded=true;
+
+  renderRuleModal(rn,tn,tt);
+
+  document.getElementById('rMod').classList.add('open');
+
+}
+
+
+
+function renderRuleModal(rn,tn,tt){
+
+  if(!rn)rn=uv('role_name');if(!tn)tn=uv('task_name');if(!tt)tt=uv('task_type');
+
+
+
+  /* 子规则卡片 */
+
+  var subHtml=_tsr.map(function(sub,idx){
+
+    var c=roleColor(sub.roleName);
+
+    var exp=sub._expanded?'':'hidden';
+
+    var rtOpts=[
+
+      {v:1,txt:'次数≥',inp:'countX',def:2},
+
+      {v:2,txt:'最高分≥',inp:'scoreX',def:80},
+
+      {v:3,txt:'次数≥_且最高分≥',inp1:'countX',def1:2,inp2:'scoreY',def2:90},
+
+      {v:4,txt:'至少_次≥_分',inp1:'countX',def1:2,inp2:'scoreY',def2:60}
+
+    ];
+
+    var rtHtml=rtOpts.map(function(o){
+
+      if(o.v===1)return'<label style="display:flex;align-items:center;gap:4px;font-size:10px;padding:3px 0;cursor:pointer"><input type="radio" name="rt_'+idx+'" value="1" '+(sub.resultType===1?'checked':'')+' onchange="_tsr['+idx+'].resultType=1" style="accent-color:'+c.accent+'">次数≥<input type="number" value="'+(sub.resultType===1?sub.countX:o.def)+'" min="0" style="width:40px;border:1px solid #E2E8F0;border-radius:3px;padding:1px 3px;text-align:center;font-size:9px;font-family:Space Grotesk" onchange="_tsr['+idx+'].countX=parseInt(this.value)||0">次</label>';
+
+      if(o.v===2)return'<label style="display:flex;align-items:center;gap:4px;font-size:10px;padding:3px 0;cursor:pointer"><input type="radio" name="rt_'+idx+'" value="2" '+(sub.resultType===2?'checked':'')+' onchange="_tsr['+idx+'].resultType=2" style="accent-color:'+c.accent+'">最高分≥<input type="number" value="'+(sub.resultType===2?sub.scoreX:o.def)+'" min="0" style="width:40px;border:1px solid #E2E8F0;border-radius:3px;padding:1px 3px;text-align:center;font-size:9px;font-family:Space Grotesk" onchange="_tsr['+idx+'].scoreX=parseFloat(this.value)||0">分</label>';
+
+      if(o.v===3)return'<label style="display:flex;align-items:center;gap:4px;font-size:10px;padding:3px 0;cursor:pointer"><input type="radio" name="rt_'+idx+'" value="3" '+(sub.resultType===3?'checked':'')+' onchange="_tsr['+idx+'].resultType=3" style="accent-color:'+c.accent+'">次数≥<input type="number" value="'+(sub.resultType===3?sub.countX:o.def1)+'" min="0" style="width:40px;border:1px solid #E2E8F0;border-radius:3px;padding:1px 3px;text-align:center;font-size:9px;font-family:Space Grotesk" onchange="_tsr['+idx+'].countX=parseInt(this.value)||0">且最高分≥<input type="number" value="'+(sub.resultType===3?sub.scoreY:o.def2)+'" min="0" style="width:40px;border:1px solid #E2E8F0;border-radius:3px;padding:1px 3px;text-align:center;font-size:9px;font-family:Space Grotesk" onchange="_tsr['+idx+'].scoreY=parseFloat(this.value)||0">分</label>';
+
+      if(o.v===4)return'<label style="display:flex;align-items:center;gap:4px;font-size:10px;padding:3px 0;cursor:pointer"><input type="radio" name="rt_'+idx+'" value="4" '+(sub.resultType===4?'checked':'')+' onchange="_tsr['+idx+'].resultType=4" style="accent-color:'+c.accent+'">至少<input type="number" value="'+(sub.resultType===4?sub.countX:o.def1)+'" min="0" style="width:40px;border:1px solid #E2E8F0;border-radius:3px;padding:1px 3px;text-align:center;font-size:9px;font-family:Space Grotesk" onchange="_tsr['+idx+'].countX=parseInt(this.value)||0">次≥<input type="number" value="'+(sub.resultType===4?sub.scoreY:o.def2)+'" min="0" style="width:40px;border:1px solid #E2E8F0;border-radius:3px;padding:1px 3px;text-align:center;font-size:9px;font-family:Space Grotesk" onchange="_tsr['+idx+'].scoreY=parseFloat(this.value)||0">分</label>';
+
+    }).join('');
+
+
+
+    var rd=ruleTxt(sub.resultType,sub.countX,sub.scoreY);
+
+    return'<div class="sr-card">'+
+
+      '<div class="sr-card-h" onclick="togSR('+idx+')">'+
+
+        '<div style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:3px;background:'+c.accent+'"></span><span style="font-weight:700;font-size:12px;color:'+c.text+'">'+sub.roleName+'</span><span style="font-size:9px;color:#94A3B8">'+rd+'</span></div>'+
+
+        '<div style="display:flex;align-items:center;gap:6px"><i class="fa-solid fa-chevron-down" style="font-size:8px;color:#94A3B8;transition:transform .2s;'+(sub._expanded?'transform:rotate(180deg)':'')+'"></i><button onclick="event.stopPropagation();rmSR('+idx+')" style="font-size:9px;color:#F87171;background:none;border:none;cursor:pointer"><i class="fa-solid fa-trash-can"></i></button></div>'+
+
+      '</div>'+
+
+      '<div class="sr-card-b '+exp+'"><div style="font-size:9px;font-weight:600;color:#475569;margin-bottom:4px">结果规则</div>'+rtHtml+'</div>'+
+
+    '</div>';
+
+  }).join('');
+
+
+
+  /* 可添加的角色 */
+
+  var usedRoles=_tsr.map(function(s){return s.roleName});
+
+  var availRoles=rn.filter(function(r){return usedRoles.indexOf(r)<0});
+
+  var addBtn='';
+
+  if(availRoles.length){addBtn='<div style="margin-top:8px"><select id="addRoleSel" style="border:1px solid #E2E8F0;border-radius:4px;padding:2px 6px;font-size:10px">'+availRoles.map(function(r){return'<option value="'+r+'">'+r+'</option>'}).join('')+'</select><button onclick="addSR()" style="font-size:10px;color:#059669;font-weight:500;background:none;border:1px solid #A7F3D0;border-radius:4px;padding:2px 8px;cursor:pointer;margin-left:4px"><i class="fa-solid fa-plus" style="margin-right:2px"></i>添加角色规则</button></div>'}
+
+
+
+  /* 过程规则（共享） */
+
+  var prHtml='<div style="margin-top:10px;padding-top:10px;border-top:1px solid #F1F5F9"><div style="font-size:9px;font-weight:600;color:#475569;margin-bottom:4px">过程规则（共享，可选 AND）</div>'+
+
+    '<label style="display:flex;align-items:center;gap:4px;font-size:10px;padding:2px 0;cursor:pointer"><input type="checkbox" value="1" class="pc" style="accent-color:#059669">半月覆盖</label>'+
+
+    '<div><label style="display:flex;align-items:center;gap:4px;font-size:10px;padding:2px 0;cursor:pointer"><input type="checkbox" value="2" class="pc" style="accent-color:#059669" onchange="document.getElementById(\'ctB\').style.display=this.checked?\'flex\':\'none\'">指定类型覆盖</label><div id="ctB" style="margin-left:16px;margin-top:4px;display:none;flex-wrap:wrap;gap:4px">'+tt.map(function(t){return'<label style="display:flex;align-items:center;gap:2px;font-size:9px;background:#F8FAFC;border-radius:4px;padding:2px 6px;cursor:pointer"><input type="checkbox" value="'+t+'" class="ct-c" style="accent-color:#059669">'+t+'</label>'}).join('')+'</div></div>'+
+
+    '<div><label style="display:flex;align-items:center;gap:4px;font-size:10px;padding:2px 0;cursor:pointer"><input type="checkbox" value="3" class="pc" style="accent-color:#059669" onchange="document.getElementById(\'tkB\').style.display=this.checked?\'block\':\'none\'">指定任务覆盖</label><div id="tkB" style="margin-left:16px;margin-top:4px;display:none"><select id="rTS" multiple style="border:1px solid #E2E8F0;border-radius:4px;padding:2px;font-size:10px;width:100%;height:56px">'+tn.map(function(t){return'<option value="'+t+'">'+t+'</option>'}).join('')+'</select></div></div>'+
+
+    '<div><label style="display:flex;align-items:center;gap:4px;font-size:10px;padding:2px 0;cursor:pointer"><input type="checkbox" value="4" class="pc" style="accent-color:#059669" onchange="document.getElementById(\'drB\').style.display=this.checked?\'flex\':\'none\'">时间范围限制</label><div id="drB" style="margin-left:16px;margin-top:4px;display:none;align-items:center;gap:4px"><input type="date" id="rSD" style="border:1px solid #E2E8F0;border-radius:4px;padding:2px 4px;font-size:10px"><span style="font-size:9px;color:#94A3B8">至</span><input type="date" id="rED" style="border:1px solid #E2E8F0;border-radius:4px;padding:2px 4px;font-size:10px"></div></div>'+
+
+  '</div>';
+
+
+
+  document.getElementById('rMC').innerHTML='<div style="display:flex;flex-direction:column;gap:10px">'+
+
+    '<div><label style="font-size:10px;font-weight:600;color:#475569;display:block;margin-bottom:3px">规则组名称 *</label><input type="text" id="rNm" value="'+_trn+'" placeholder="例如：全员达标规则" style="width:100%;border:1px solid #E2E8F0;border-radius:8px;padding:6px 8px;font-size:12px;outline:none"></div>'+
+
+    '<div><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"><label style="font-size:10px;font-weight:600;color:#475569">各角色达标规则 <span style="font-weight:400;color:#94A3B8">（点击展开配置）</span></label><span style="font-size:9px;color:#94A3B8">'+_tsr.length+'个角色</span></div>'+subHtml+addBtn+'</div>'+
+
+    prHtml+
+
+    '<div style="display:flex;justify-content:flex-end;gap:8px;padding-top:8px;border-top:1px solid #F1F5F9"><button onclick="cRM()" style="padding:4px 12px;border-radius:6px;border:1px solid #E2E8F0;font-size:10px;color:#475569;background:#fff;cursor:pointer">取消</button><button onclick="svR()" style="padding:4px 12px;border-radius:6px;background:#059669;color:#fff;font-size:10px;font-weight:500;border:none;cursor:pointer">保存规则组</button></div>'+
+
+  '</div>';
+
+}
+
+
+
+function togSR(idx){_tsr[idx]._expanded=!_tsr[idx]._expanded;renderRuleModal()}
+
+function addSR(){var sel=document.getElementById('addRoleSel');if(!sel)return;var rn=sel.value;_tsr.push({roleName:rn,resultType:1,countX:2,scoreX:80,scoreY:60,totalHeadcount:0,_expanded:true});renderRuleModal()}
+
+function rmSR(idx){_tsr.splice(idx,1);renderRuleModal()}
+
+
+
+function svR(){
+
+  var nm=document.getElementById('rNm').value.trim();
+
+  if(!nm){toast('请输入规则组名称','error');return}
+
+  if(_tsr.length===0){toast('至少需要一个角色规则','error');return}
+
+  /* 收集过程规则 */
+
+  var prs=[];
+
+  document.querySelectorAll('.pc:checked').forEach(function(cb){
+
+    var tp=parseInt(cb.value);var pr={type:tp};
+
+    if(tp===2)pr.coverTypes=Array.from(document.querySelectorAll('.ct-c:checked')).map(function(c){return c.value});
+
+    if(tp===3)pr.tasks=Array.from(document.getElementById('rTS').selectedOptions).map(function(o){return o.value});
+
+    if(tp===4){pr.startDate=document.getElementById('rSD').value;pr.endDate=document.getElementById('rED').value}
+
+    prs.push(pr);
+
+  });
+
+  /* 清理临时属性 */
+
+  var cleanSubs=_tsr.map(function(s){return{roleName:s.roleName,resultType:s.resultType,countX:s.countX,scoreX:s.scoreX,scoreY:s.scoreY,totalHeadcount:s.totalHeadcount}});
+
+  CR.push({name:nm,disabled:false,subRules:cleanSubs,processRules:prs,dimHC:{}});
+
+  SRI=CR.length-1;cRM();RC();toast('规则组「'+nm+'」已保存，含'+cleanSubs.length+'个角色规则');
+
+}
+
+function cRM(){document.getElementById('rMod').classList.remove('open')}
+
+
+
+/* ========== 快照 ========== */
+
+function rS(a){
+
+  var items=SN.map(function(s,i){
+
+    var dis=s.disabled?'opacity:.5':'';
+
+    var dt=s.disabled?'<span style="font-size:9px;color:#DC2626">(失效)</span>':'';
+
+    var dimInfo=s.dimOrder&&s.dimOrder.length?'<div style="margin-top:6px;display:flex;align-items:center;gap:4px;flex-wrap:wrap"><span style="font-size:9px;color:#64748B">下钻：</span>'+s.dimOrder.map(function(d,k){return'<span style="font-size:9px;background:#ECFDF5;color:#065F46;border:1px solid #A7F3D0;border-radius:3px;padding:0 4px">'+(k+1)+'.'+{bu:'BU',role_name:'角色',region:'区域',task_type:'任务类型'}[d]+'</span>'}).join('')+'</div>':'';
+
+    var subInfo='';
+
+    if(s.subSnapshots&&s.subSnapshots.length){
+
+      subInfo='<div style="display:grid;grid-template-columns:repeat('+Math.min(s.subSnapshots.length,4)+',1fr);gap:6px;margin-top:6px">'+s.subSnapshots.map(function(ss){var c=roleColor(ss.roleName);return'<div style="background:'+c.bg+';border:1px solid '+c.border+';border-radius:6px;padding:5px 8px"><div style="font-size:9px;font-weight:700;color:'+c.text+'">'+ss.roleName+'</div><div style="font-size:9px;color:#64748B">达标率 <span class="fd" style="font-weight:700;color:#D97706">'+ss.passRate+'%</span></div><div style="font-size:8px;color:#94A3B8">'+ss.passCount+'/'+ss.totalHeadcount+'人</div></div>'}).join('')+'</div>';
+
+    }
+
+    return'<div class="bg-white rounded-xl" style="border:1px solid #E5E7EB;padding:12px;'+dis+'"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"><div style="display:flex;align-items:center;gap:8px"><input type="text" value="'+s.name+'" onchange="SN['+i+'].name=this.value" class="fd" style="font-weight:600;font-size:12px;background:transparent;border:none;border-bottom:1px solid transparent;outline:none;padding:0">'+dt+'<span style="font-size:9px;color:#94A3B8">'+s.time+'</span></div><div style="display:flex;align-items:center;gap:8px"><button onclick="vS('+i+')" style="font-size:10px;color:#059669;background:none;border:none;cursor:pointer"><i class="fa-solid fa-eye" style="margin-right:2px"></i>查看</button><button onclick="exXL('+i+')" style="font-size:10px;color:#2563EB;background:none;border:none;cursor:pointer"><i class="fa-solid fa-file-excel" style="margin-right:2px"></i>Excel</button><button onclick="exPD('+i+')" style="font-size:10px;color:#E11D48;background:none;border:none;cursor:pointer"><i class="fa-solid fa-file-pdf" style="margin-right:2px"></i>PDF</button><button onclick="dS('+i+')" style="font-size:10px;color:#DC2626;background:none;border:none;cursor:pointer"><i class="fa-solid fa-trash-can"></i></button></div></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:10px"><div style="background:#F8FAFC;border-radius:6px;padding:6px"><div style="color:#64748B">总达标率</div><div class="fd" style="font-weight:700;font-size:14px;color:#D97706">'+s.passRate+'%</div></div><div style="background:#F8FAFC;border-radius:6px;padding:6px"><div style="color:#64748B">达标/未达标</div><div class="fd" style="font-weight:700"><span style="color:#059669">'+s.passCount+'</span>/<span style="color:#DC2626">'+s.failCount+'</span></div></div><div style="background:#F8FAFC;border-radius:6px;padding:6px"><div style="color:#64748B">总人数</div><div class="fd" style="font-weight:700">'+s.totalHeadcount+'</div></div></div>'+subInfo+dimInfo+'</div>';
+
+  }).join('');
+
+  a.innerHTML='<div class="max-w-3xl fu"><h1 class="fd" style="font-size:18px;font-weight:700;color:#0F172A;margin-bottom:4px">快照管理</h1><p style="font-size:12px;color:#64748B;margin-bottom:16px">保存达标结果，支持对比与导出</p>'+(SN.length===0?'<div class="es" style="padding:48px 14px"><i class="fa-solid fa-camera-retro" style="display:block;font-size:28px;color:#CBD5E1;margin-bottom:8px"></i><div style="font-size:12px;color:#94A3B8">暂无快照</div></div>':'<div style="display:flex;flex-direction:column;gap:8px">'+items+'</div>')+'</div>';
+
+}
+
+
+
+function svS(){
+
+  if(SRI<0||SRI>=CR.length){toast('请先选择规则组','error');return}
+
+  var rg=CR[SRI];
+
+  /* 检查各子规则是否设了总人数 */
+
+  var noHC=rg.subRules.filter(function(s){return!s.totalHeadcount});
+
+  if(noHC.length){toast('请先为 '+noHC.map(function(s){return s.roleName}).join('、')+' 设置总人数','error');return}
+
+  var ev=evCR(rg);
+
+  var totalPC=0,totalTH=0;
+
+  var subSnaps=rg.subRules.map(function(sub){
+
+    var sr=ev.subResults[sub.roleName]||{passCount:0,failCount:0,passRate:'0.0',totalHeadcount:0,practiceCount:0};
+
+    totalPC+=sr.passCount;totalTH+=sr.totalHeadcount;
+
+    return{roleName:sub.roleName,passCount:sr.passCount,failCount:sr.failCount,passRate:sr.passRate,totalHeadcount:sr.totalHeadcount,practiceCount:sr.practiceCount,ruleTxt:ruleTxt(sub.resultType,sub.countX,sub.scoreY)};
+
+  });
+
+  var totalFC=totalTH-totalPC;
+
+  /* BUG FIX: totalheadcount → totalHeadcount */
+
+  var totalPR=totalTH>0?(totalPC/totalTH*100).toFixed(1):'0.0';
+
+  SN.unshift({name:rg.name,time:new Date().toLocaleString('zh-CN'),passCount:totalPC,failCount:totalFC,passRate:totalPR,totalHeadcount:totalTH,ruleGroup:JSON.parse(JSON.stringify(rg)),ruleName:rg.name,results:ev.results,subSnapshots:subSnaps,disabled:rg.disabled,dimOrder:dimOrder.slice(),dimTree:ev.dimTree});
+
+  toast('快照已保存');RC();
+
+}
+
+
+
+function vS(idx){
+
+  var s=SN[idx];
+
+  var rows=s.results.slice(0,100).map(function(r){var tv=gDV(r,'task_type');if(Array.isArray(tv))tv=tv.join(', ');var rc=roleColor(r.subRuleRole);return'<tr><td>'+r.name+'</td><td class="fd" style="font-size:9px">'+r.account+'</td><td><span style="font-size:9px;background:'+rc.bg+';color:'+rc.text+';border:1px solid '+rc.border+';border-radius:3px;padding:0 4px;font-weight:600">'+r.subRuleRole+'</span></td><td>'+r.bu+'</td><td>'+r.region+'</td><td>'+(tv||'')+'</td><td>'+(r.passed?'<span class="tp">达标</span>':'<span class="tf">未达标</span>')+'</td><td style="font-size:9px">'+r.details.replace(/<[^>]*>/g,'')+'</td></tr>'}).join('');
+
+  var dimInfo='';if(s.dimOrder&&s.dimOrder.length){dimInfo='<div style="margin-bottom:8px"><div style="font-size:10px;font-weight:600;color:#334155;margin-bottom:4px">下钻维度</div><div style="display:flex;gap:4px;flex-wrap:wrap">'+s.dimOrder.map(function(d,k){return'<span style="font-size:10px;background:#ECFDF5;color:#065F46;border:1px solid #A7F3D0;border-radius:4px;padding:2px 6px;font-weight:600">'+(k+1)+'. '+{bu:'BU',role_name:'角色',region:'区域',task_type:'任务类型'}[d]+'</span>'}).join('')+'</div></div>'}
+
+  var dimTreeInfo='';if(s.dimTree&&s.dimTree.length){dimTreeInfo='<div style="margin-bottom:8px"><div style="font-size:10px;font-weight:600;color:#334155;margin-bottom:4px">下钻统计</div>'+rDT4Snap(s.dimTree,0)+'</div>'}
+
+  var subInfo='';
+
+  if(s.subSnapshots&&s.subSnapshots.length){
+
+    subInfo='<div style="margin-bottom:8px"><div style="font-size:10px;font-weight:600;color:#334155;margin-bottom:4px">各角色达标结果</div><div style="display:grid;grid-template-columns:repeat('+Math.min(s.subSnapshots.length,3)+',1fr);gap:6px">'+s.subSnapshots.map(function(ss){var c=roleColor(ss.roleName);return'<div style="background:'+c.bg+';border:1px solid '+c.border+';border-radius:8px;padding:8px;text-align:center"><div style="font-size:10px;font-weight:700;color:'+c.text+'">'+ss.roleName+'</div><div style="font-size:8px;color:#64748B;margin-bottom:2px">'+ss.ruleTxt+'</div><div class="fd" style="font-weight:700;font-size:16px;color:#D97706">'+ss.passRate+'%</div><div style="font-size:9px;color:#64748B">达标 '+ss.passCount+' / 总 '+ss.totalHeadcount+'</div></div>'}).join('')+'</div></div>';
+
+  }
+
+  document.getElementById('sMC').innerHTML='<div style="display:flex;flex-direction:column;gap:12px"><div style="display:flex;align-items:center;gap:8px"><span class="fd" style="font-weight:600;font-size:14px">'+s.name+'</span>'+(s.disabled?'<span style="font-size:9px;color:#DC2626">(失效)</span>':'')+'<span style="font-size:9px;color:#94A3B8">'+s.time+'</span></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"><div style="background:#ECFDF5;border-radius:8px;padding:8px;text-align:center"><div style="font-size:10px;color:#065F46">总达标</div><div class="fd" style="font-weight:700;font-size:18px;color:#059669">'+s.passCount+'</div></div><div style="background:#FEF2F2;border-radius:8px;padding:8px;text-align:center"><div style="font-size:10px;color:#991B1B">总未达标</div><div class="fd" style="font-weight:700;font-size:18px;color:#DC2626">'+s.failCount+'</div></div><div style="background:#FFFBEB;border-radius:8px;padding:8px;text-align:center"><div style="font-size:10px;color:#92400E">总达标率</div><div class="fd" style="font-weight:700;font-size:18px;color:#D97706">'+s.passRate+'%</div></div></div>'+subInfo+dimInfo+dimTreeInfo+'<div><div style="font-size:10px;font-weight:600;color:#334155;margin-bottom:4px">达标明细</div><div style="max-height:200px;overflow-y:auto"><table class="dt"><thead><tr><th>学员</th><th>账号</th><th>适用规则</th><th>BU</th><th>区域</th><th>任务类型</th><th>状态</th><th>详情</th></tr></thead><tbody>'+rows+'</tbody></table></div></div><div style="display:flex;justify-content:flex-end;padding-top:8px"><button onclick="cSM()" style="padding:6px 16px;background:#E2E8F0;color:#334155;border-radius:8px;font-size:10px;font-weight:500;border:none;cursor:pointer"><i class="fa-solid fa-xmark" style="margin-right:4px"></i>关闭</button></div></div>';
+
+  document.getElementById('sMod').classList.add('open');
+
+}
+
+
+
+function rDT4Snap(tree,lv){if(!tree||!tree.length)return'';return tree.map(function(n){var ch=n.children&&n.children.length?'<div style="border-top:1px solid #F1F5F9;padding:4px 12px 4px 20px">'+rDT4Snap(n.children,lv+1)+'</div>':'';return'<div class="dim-grp" style="margin-left:'+lv*12+'px"><div class="dim-grp-h"><i class="fa-solid fa-chevron-down" style="font-size:8px;color:#94A3B8"></i><span style="font-size:10px;font-weight:600;color:#334155">'+n.name+'</span><span style="font-size:9px;color:#059669">'+n.passCount+'达标</span><span style="font-size:9px;color:#CBD5E1">|</span><span style="font-size:9px;color:#DC2626">'+n.failCount+'未达标</span><span class="fd" style="font-size:10px;font-weight:700;color:#D97706">'+n.passRate+'%</span>'+(n.headcount?'<span style="margin-left:auto;font-size:9px;color:#64748B">总人数'+n.headcount+'</span>':'')+'</div>'+ch+'</div>'}).join('')}
+
+function cSM(){document.getElementById('sMod').classList.remove('open')}
+
+function dS(i){SN.splice(i,1);RC();toast('已删除','info')}
+
+
+
+function exXL(idx){
+
+  var s=SN[idx];
+
+  var wb=XLSX.utils.book_new();
+
+  var sd=[['快照名称',s.name],['时间',s.time],['规则组',s.ruleName],['总人数',s.totalHeadcount],['总达标人数',s.passCount],['总未达标人数',s.failCount],['总达标率',s.passRate+'%']];
+
+  if(s.subSnapshots&&s.subSnapshots.length){sd.push(['','']);sd.push(['各角色达标结果']);sd.push(['角色','规则','总人数','达标','未达标','达标率']);s.subSnapshots.forEach(function(ss){sd.push([ss.roleName,ss.ruleTxt,ss.totalHeadcount,ss.passCount,ss.failCount,ss.passRate+'%'])})}
+
+  var dimStr='';if(s.dimOrder&&s.dimOrder.length)dimStr=s.dimOrder.map(function(d,k){return(k+1)+'.'+{bu:'BU',role_name:'角色',region:'区域',task_type:'任务类型'}[d]}).join(' > ');
+
+  if(dimStr)sd.push(['下钻维度',dimStr]);
+
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sd),'汇总');
+
+  var dh=['学员','账号','适用规则','BU','区域','任务类型','状态','判定详情'];
+
+  var dd=s.results.map(function(r){var tv=gDV(r,'task_type');if(Array.isArray(tv))tv=tv.join(', ');return[r.name,r.account,r.subRuleRole,r.bu,r.region,tv,r.passed?'达标':'未达标',r.details.replace(/<[^>]*>/g,'')]});
+
+  dd.unshift(dh);
+
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(dd),'达标明细');
+
+  XLSX.writeFile(wb,s.name+'.xlsx');toast('Excel已导出');
+
+}
+
+
+
+function exPD(idx){
+
+  var s=SN[idx];
+
+  var rows=s.results.map(function(r){var tv=gDV(r,'task_type');if(Array.isArray(tv))tv=tv.join(', ');var rc=roleColor(r.subRuleRole);return'<tr><td>'+r.name+'</td><td>'+r.account+'</td><td style="background:'+rc.bg+';color:'+rc.text+'">'+r.subRuleRole+'</td><td>'+r.bu+'</td><td>'+r.region+'</td><td>'+tv+'</td><td style="color:'+(r.passed?'#059669':'#DC2626')+'">'+(r.passed?'达标':'未达标')+'</td><td>'+r.details.replace(/<[^>]*>/g,'')+'</td></tr>'}).join('');
+
+  var subInfo='';if(s.subSnapshots&&s.subSnapshots.length){subInfo='<h2>各角色达标结果</h2><div style="display:flex;gap:12px;margin:12px 0">'+s.subSnapshots.map(function(ss){var c=roleColor(ss.roleName);return'<div style="flex:1;background:'+c.bg+';border:1px solid '+c.border+';border-radius:8px;padding:10px;text-align:center"><div style="font-weight:700;color:'+c.text+'">'+ss.roleName+'</div><div style="font-size:11px;color:#64748B">'+ss.ruleTxt+'</div><div style="font-size:22px;font-weight:700;color:#D97706">'+ss.passRate+'%</div><div style="font-size:10px;color:#64748B">达标'+ss.passCount+'/总'+ss.totalHeadcount+'</div></div>'}).join('')+'</div>'}
+
+  var h='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>'+s.name+'</title><style>body{font-family:sans-serif;padding:30px;color:#1E293B}h1{font-size:20px;margin-bottom:4px}h2{font-size:14px;margin:16px 0 8px;border-bottom:2px solid #10B981;padding-bottom:4px}table{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:16px}th,td{border:1px solid #E2E8F0;padding:6px 8px;text-align:left}th{background:#F8FAFC;font-weight:600}</style></head><body><h1>'+s.name+'</h1><p style="color:#64748B;font-size:12px">'+s.time+' | 规则组：'+s.ruleName+'</p><div style="display:flex;gap:12px;margin:12px 0"><div style="flex:1;background:#ECFDF5;border-radius:8px;padding:12px;text-align:center"><div style="font-size:22px;font-weight:700;color:#059669">'+s.passCount+'</div><div style="font-size:11px;color:#64748B">总达标</div></div><div style="flex:1;background:#FEF2F2;border-radius:8px;padding:12px;text-align:center"><div style="font-size:22px;font-weight:700;color:#DC2626">'+s.failCount+'</div><div style="font-size:11px;color:#64748B">总未达标</div></div><div style="flex:1;background:#FFFBEB;border-radius:8px;padding:12px;text-align:center"><div style="font-size:22px;font-weight:700;color:#D97706">'+s.passRate+'%</div><div style="font-size:11px;color:#64748B">总达标率</div></div></div>'+subInfo+'<h2>达标明细</h2><table><thead><tr><th>学员</th><th>账号</th><th>适用规则</th><th>BU</th><th>区域</th><th>任务类型</th><th>状态</th><th>详情</th></tr></thead><tbody>'+rows+'</tbody></table><p style="font-size:10px;color:#94A3B8">总人数：'+s.totalHeadcount+'</p></body></html>';
+
+  var w=window.open('','_blank');w.document.write(h);w.document.close();setTimeout(function(){w.print()},500);toast('PDF打印窗口已打开','info');
+
+}
+
+
+
+function init(){uSB();RC()}
+
+document.addEventListener('DOMContentLoaded',init);
+
+</script>
+
+</body>
+
+</html>
